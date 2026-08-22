@@ -1,68 +1,120 @@
-import Image from "next/image";
+"use client";
+
+import { useState, type ChangeEvent } from "react";
+
+const transformations = ["Clear", "Shorter", "Professional", "Friendly"];
 
 export default function Home() {
+  const [inputText, setInputText] = useState("");
+  const [transformation, setTransformation] = useState("Clear");
+  const [result, setResult] = useState("");
+  const [isRewriting, setIsRewriting] = useState(false);
+
+  function handleInputChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    setInputText(event.target.value);
+  }
+
+  async function handleRewrite() {
+    if (!inputText.trim()) {
+      setResult("Please paste some text first.");
+      return;
+    }
+
+    setIsRewriting(true);
+    setResult("Rewriting...");
+
+    try {
+      const response = await fetch("/api/rewrite", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: inputText,
+          transformation,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        setResult(data.error);
+      } else {
+        setResult(data.rewrittenText);
+      }
+    } catch {
+      setResult("Something went wrong while rewriting the text.");
+    } finally {
+      setIsRewriting(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="flex flex-1 justify-center bg-zinc-50 px-4 py-12 font-sans dark:bg-black">
+      <main className="flex w-full max-w-2xl flex-col gap-6">
+        <header className="flex flex-col gap-2">
+          <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
+            AI Text Cleaner
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-lg leading-7 text-zinc-600 dark:text-zinc-400">
+            Paste messy writing, pick a style, and rewrite it into clearer text.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        </header>
+
+        <label className="flex flex-col gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          Your text
+          <textarea
+            value={inputText}
+            onChange={handleInputChange}
+            rows={8}
+            placeholder="Paste the text you want to clean up..."
+            className="resize-y rounded-lg border border-zinc-300 bg-white p-3 text-base font-normal text-black outline-none placeholder:text-zinc-400 focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+          />
+        </label>
+
+        <fieldset className="flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            Transformation
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {transformations.map((name) => {
+              const isSelected = transformation === name;
+
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setTransformation(name)}
+                  className={
+                    isSelected
+                      ? "rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background"
+                      : "rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                  }
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <button
+          type="button"
+          onClick={handleRewrite}
+          disabled={isRewriting}
+          className="h-12 rounded-full bg-foreground px-5 text-base font-medium text-background transition-colors hover:bg-[#383838] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#ccc]"
+        >
+          {isRewriting ? "Rewriting..." : "Rewrite"}
+        </button>
+
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            Result
+          </h2>
+          <div className="min-h-32 whitespace-pre-wrap rounded-lg border border-zinc-300 bg-white p-3 text-base text-black dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50">
+            {result || "Your rewritten text will appear here."}
+          </div>
+        </section>
       </main>
     </div>
   );
